@@ -43,6 +43,7 @@ TOKENS_ONLY = "--tokens" in sys.argv
 BACKUP_INTERVAL = 26 * 3600
 CONTAINER_MONITORS: dict[str, list] = {
     "pancake": [
+        "gluetun",
         "recyclarr",
         "rclone-seedbox",
         "backup",
