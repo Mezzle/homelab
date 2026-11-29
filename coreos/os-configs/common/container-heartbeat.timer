@@ -2,9 +2,10 @@
 Description=Run container-heartbeat every minute
 
 [Timer]
-# Every 60s. Push monitors use a 120s interval, so two pings per window gives
-# one retry of slack before Kuma declares "No heartbeat".
+# Every 60s. Keep the scheduling tolerance well below the 180s push-monitor
+# window so systemd's default 60s AccuracySec cannot create boundary races.
 OnCalendar=*:*:0
+AccuracySec=5s
 Persistent=false
 
 [Install]
