@@ -129,6 +129,7 @@ Full item list and verification snippet: `docs/1password-setup.md`.
 | Disk | same timer, `disk:` entries | `/var` (and pancake's HDD) at 90% |
 | Backups | `backup-host.sh` → Kuma push monitor | backup silently not running |
 | Stale NAS mounts | `nas-mount-check.timer` on pancake | CIFS ESTALE while systemd still says mounted |
+| Stale PIA endpoints | `gluetun-repair.timer` on pancake | refreshes dead cached endpoints, verifies the proxy, then restarts Prowlarr |
 | Image updates | Diun | new tags, daily |
 | Sync failures | `gitops-sync.sh` EXIT trap → Discord | pull can't fast-forward, fetch failing, failed stack, secret sync, OS file or reload |
 

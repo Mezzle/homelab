@@ -148,6 +148,11 @@ storage:
       contents:
         local: os-configs/pancake/nas-mount-check.sh
 
+    - path: /usr/local/sbin/gluetun-repair.sh
+      mode: 0755
+      contents:
+        local: os-configs/pancake/gluetun-repair.sh
+
     - path: /usr/local/sbin/speedtest-usb-routing.sh
       mode: 0755
       contents:
@@ -408,6 +413,12 @@ systemd:
     - name: nas-mount-check.timer
       enabled: true
       contents_local: os-configs/pancake/nas-mount-check.timer
+
+    - name: gluetun-repair.service
+      contents_local: os-configs/pancake/gluetun-repair.service
+    - name: gluetun-repair.timer
+      enabled: true
+      contents_local: os-configs/pancake/gluetun-repair.timer
 
     - name: speedtest-usb-routing.service
       enabled: true

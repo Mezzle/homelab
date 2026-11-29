@@ -1,0 +1,9 @@
+[Unit]
+Description=Repair stale Gluetun PIA server endpoints
+After=docker.service stack@arr.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/gluetun-repair.sh
+TimeoutStartSec=600
