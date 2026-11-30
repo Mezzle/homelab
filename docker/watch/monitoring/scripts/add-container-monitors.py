@@ -39,7 +39,7 @@ UPK_TOTP = os.environ.get("UPK_TOTP", "")  # optional live 6-digit code
 TOKENS_ONLY = "--tokens" in sys.argv
 
 # Push monitors grouped by their host group in Kuma. Containers and disks use
-# a 120-second interval with a 60-second timer; nightly backups use 26 hours.
+# a 180-second interval with a 60-second timer; nightly backups use 26 hours.
 BACKUP_INTERVAL = 26 * 3600
 CONTAINER_MONITORS: dict[str, list] = {
     "pancake": [
@@ -61,7 +61,7 @@ CONTAINER_MONITORS: dict[str, list] = {
     ],
 }
 
-PUSH_INTERVAL = 120
+PUSH_INTERVAL = 180
 NOTIFICATION_IDS = [1]  # Discord
 
 
@@ -104,7 +104,16 @@ def main() -> None:
                     m = by_name[name]
                     if m.get("type") == "push":
                         tokens[name] = m.get("pushToken", "")
-                        log(f"SKIP: {name} (exists, id={m['id']})")
+                        if m.get("interval") != interval:
+                            # Kuma 1.x can return a null DNS type even for push
+                            # monitors; current uptime-kuma-api validates it on
+                            # every edit, so provide the harmless default.
+                            api.edit_monitor(
+                                m["id"], interval=interval, dns_resolve_type="A"
+                            )
+                            log(f"UPDATE: {name} (id={m['id']}, interval={interval}s)")
+                        else:
+                            log(f"SKIP: {name} (exists, id={m['id']})")
                     else:
                         log(f"WARN: {name} exists but is type={m.get('type')}, not push")
                     continue
