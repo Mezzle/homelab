@@ -93,7 +93,8 @@
 			"ip":  ["*"],
 		},
 		// Dev machines reach Home Assistant's API on prodigy, a personal
-		// device, for unattended agent runs. Nothing else on prodigy.
+		// device, for unattended agent runs. Only TCP 8123 opens; Tailscale
+		// also allows ping wherever a grant allows network access.
 		{
 			"src": ["tag:dev"],
 			"dst": ["prodigy"],
@@ -182,6 +183,7 @@
 		},
 		{
 			"src":    "tag:dev",
+			"proto":  "tcp",
 			"accept": ["prodigy:8123"],
 			"deny":   ["prodigy:22"],
 		},
