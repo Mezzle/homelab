@@ -92,12 +92,22 @@
 			"dst": ["autogroup:tagged", "tag:service"],
 			"ip":  ["*"],
 		},
+		// Dev machines reach Home Assistant's API on prodigy, a personal
+		// device, for unattended agent runs. Only TCP 8123 opens; Tailscale
+		// also allows ping wherever a grant allows network access.
+		{
+			"src": ["tag:dev"],
+			"dst": ["prodigy"],
+			"ip":  ["tcp:8123"],
+		},
 	],
 
-	// Only used by tests and sshTests, to test a device with its real tags.
+	// powder and cube are only used by tests and sshTests, to test a device
+	// with its real tags. prodigy is also a grant destination.
 	"hosts": {
-		"powder": "100.77.239.66",
-		"cube":   "100.66.132.14",
+		"powder":  "100.77.239.66",
+		"cube":    "100.66.132.14",
+		"prodigy": "100.74.115.101",
 	},
 
 	"tagOwners": {
@@ -170,6 +180,16 @@
 		{
 			"src":  "tag:dev",
 			"deny": ["cube:22", "cube:5900", "cube:3773"],
+		},
+		{
+			"src":    "tag:dev",
+			"proto":  "tcp",
+			"accept": ["prodigy:8123"],
+			"deny":   ["prodigy:22"],
+		},
+		{
+			"src":  "tag:telemetry",
+			"deny": ["prodigy:8123"],
 		},
 	],
 
