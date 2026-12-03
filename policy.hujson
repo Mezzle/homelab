@@ -165,7 +165,7 @@
 		{
 			"src":    "tag:dev",
 			"dst":    ["tag:homelab"],
-			"accept": ["homelab-operator"],
+			"accept": ["homelab-operator", "root"],
 			"deny":   ["mez", "root", "ubuntu"],
 		},
 		// Powder never gets a real login on any server.
