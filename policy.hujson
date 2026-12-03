@@ -79,22 +79,26 @@
 	],
 
 	"grants": [
-		// Allow all connections.
-		// Comment this section out if you want to define specific restrictions.
+		// Personal devices reach everything.
 		{
-			"src": ["*"],
+			"src": ["autogroup:member"],
 			"dst": ["*"],
 			"ip":  ["*"],
 		},
+		// Tagged devices reach each other and the DockTail services, but not
+		// personal devices: a compromised server must not reach a workstation.
 		{
-			"src": ["mezzle@github"],
-			"dst": ["tag:rex"],
-			"ip":  ["tcp:7297"],
+			"src": ["autogroup:tagged"],
+			"dst": ["autogroup:tagged", "tag:service"],
+			"ip":  ["*"],
 		},
 	],
 
-	// Only used by sshTests, to test a device with its real tags.
-	"hosts": {"powder": "100.77.239.66"},
+	// Only used by tests and sshTests, to test a device with its real tags.
+	"hosts": {
+		"powder": "100.77.239.66",
+		"cube":   "100.66.132.14",
+	},
 
 	"tagOwners": {
 		"tag:container": ["autogroup:admin"],
@@ -105,6 +109,7 @@
 		"tag:dev":       ["autogroup:admin"],
 		"tag:homelab":   ["autogroup:admin"],
 		"tag:funnel":    ["autogroup:admin"],
+		// Rex is retired. Delete this once no device carries the tag.
 		"tag:rex":       ["mezzle@github"],
 		"tag:telemetry": ["mezzle@github"],
 	},
@@ -141,8 +146,8 @@
 	//  ],
 	// },
 
-	// Network tests. Grants are allow-all today, so these only guard against a
-	// change that cuts off SSH or telemetry by accident.
+	// Network tests. They guard against a change that cuts off SSH or
+	// telemetry by accident, or that lets a server reach a personal device.
 	"tests": [
 		{
 			"src": "mezzle@github",
@@ -159,7 +164,12 @@
 		},
 		{
 			"src":    "tag:server",
-			"accept": ["tag:telemetry:4318"],
+			"accept": ["tag:telemetry:4318", "tag:service:443"],
+			"deny":   ["cube:22", "cube:5900", "cube:3773"],
+		},
+		{
+			"src":  "tag:dev",
+			"deny": ["cube:22", "cube:5900", "cube:3773"],
 		},
 	],
 
