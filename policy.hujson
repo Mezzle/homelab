@@ -93,6 +93,9 @@
 		},
 	],
 
+	// Only used by sshTests, to test a device with its real tags.
+	"hosts": {"powder": "100.77.239.66"},
+
 	"tagOwners": {
 		"tag:container": ["autogroup:admin"],
 		"tag:server":    ["autogroup:admin"],
@@ -161,40 +164,42 @@
 	],
 
 	"sshTests": [
-		// Agents on powder get the restricted operator on home-lab hosts, nothing more.
+		// tag:dev (powder) gets homelab-operator on tag:homelab, and not mez, root or ubuntu.
 		{
 			"src":    "tag:dev",
 			"dst":    ["tag:homelab"],
 			"accept": ["homelab-operator"],
 			"deny":   ["mez", "root", "ubuntu"],
 		},
-		// Powder never gets a real login on any server.
+		// tag:dev gets none of mez, root, ubuntu or pihole on tag:server.
 		{
 			"src":  "tag:dev",
 			"dst":  ["tag:server"],
 			"deny": ["mez", "root", "ubuntu", "pihole"],
 		},
-		// Owner logins on servers. root needs a check.
+		// The owner gets mez, ubuntu and pihole on tag:server. root needs a check.
 		{
 			"src":    "mezzle@github",
 			"dst":    ["tag:server"],
 			"accept": ["mez", "ubuntu", "pihole"],
 			"check":  ["root"],
 		},
-		// On powder, mez needs a check. Check rules are evaluated before accept
-		// rules, so the tag:dev rule wins over the tag:server one.
+		// Powder carries tag:dev and tag:server. The owner's mez login there
+		// needs a check, because check rules are evaluated before accept rules.
+		// A host destination is tested with the device's real tags.
 		{
-			"src":   "mezzle@github",
-			"dst":   ["tag:dev"],
-			"check": ["mez"],
+			"src":    "mezzle@github",
+			"dst":    ["powder"],
+			"accept": ["ubuntu"],
+			"check":  ["mez"],
 		},
-		// The operator account is for agents only.
+		// The owner cannot log in as homelab-operator on tag:homelab.
 		{
 			"src":  "mezzle@github",
 			"dst":  ["tag:homelab"],
 			"deny": ["homelab-operator"],
 		},
-		// The sidecar nodes take no SSH.
+		// The owner gets neither root nor mez on the sidecar nodes.
 		{
 			"src":  "mezzle@github",
 			"dst":  ["tag:funnel", "tag:telemetry"],
