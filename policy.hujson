@@ -93,6 +93,8 @@
 		},
 	],
 
+	"hosts": {"powder": "100.77.239.66"},
+
 	"tagOwners": {
 		"tag:container": ["autogroup:admin"],
 		"tag:server":    ["autogroup:admin"],
@@ -184,9 +186,10 @@
 		// On powder, mez needs a check. Check rules are evaluated before accept
 		// rules, so the tag:dev rule wins over the tag:server one.
 		{
-			"src":   "mezzle@github",
-			"dst":   ["tag:dev"],
-			"check": ["mez"],
+			"src":    "mezzle@github",
+			"dst":    ["powder"],
+			"accept": ["ubuntu"],
+			"check":  ["mez"],
 		},
 		// The operator account is for agents only.
 		{
