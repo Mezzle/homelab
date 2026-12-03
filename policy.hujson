@@ -138,12 +138,67 @@
 	//  ],
 	// },
 
-	// Test access rules every time they're saved.
-	// "tests": [
-	//   {
-	//       "src": "alice@example.com",
-	//       "accept": ["tag:example"],
-	//       "deny": ["100.101.102.103:443"],
-	//   },
-	// ],
+	// Network tests. Grants are allow-all today, so these only guard against a
+	// change that cuts off SSH or telemetry by accident.
+	"tests": [
+		{
+			"src": "mezzle@github",
+			"accept": [
+				"tag:server:22",
+				"tag:telemetry:443",
+				"tag:telemetry:4318",
+				"tag:telemetry:8443",
+			],
+		},
+		{
+			"src":    "tag:dev",
+			"accept": ["tag:homelab:22"],
+		},
+		{
+			"src":    "tag:server",
+			"accept": ["tag:telemetry:4318"],
+		},
+	],
+
+	"sshTests": [
+		// Agents on powder get the restricted operator on home-lab hosts, nothing more.
+		{
+			"src":    "tag:dev",
+			"dst":    ["tag:homelab"],
+			"accept": ["homelab-operator"],
+			"deny":   ["mez", "root", "ubuntu"],
+		},
+		// Powder never gets a real login on any server.
+		{
+			"src":  "tag:dev",
+			"dst":  ["tag:server"],
+			"deny": ["mez", "root", "ubuntu", "pihole"],
+		},
+		// Owner logins on servers. root needs a check.
+		{
+			"src":    "mezzle@github",
+			"dst":    ["tag:server"],
+			"accept": ["mez", "ubuntu", "pihole"],
+			"check":  ["root"],
+		},
+		// On powder, mez needs a check. Check rules are evaluated before accept
+		// rules, so the tag:dev rule wins over the tag:server one.
+		{
+			"src":   "mezzle@github",
+			"dst":   ["tag:dev"],
+			"check": ["mez"],
+		},
+		// The operator account is for agents only.
+		{
+			"src":  "mezzle@github",
+			"dst":  ["tag:homelab"],
+			"deny": ["homelab-operator"],
+		},
+		// The sidecar nodes take no SSH.
+		{
+			"src":  "mezzle@github",
+			"dst":  ["tag:funnel", "tag:telemetry"],
+			"deny": ["root", "mez"],
+		},
+	],
 }
