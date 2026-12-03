@@ -62,6 +62,7 @@ Infrastructure-as-code for a multi-machine homelab using uCore at home and Ubunt
 │   ├── 1password-setup.md      # every 1Password item and field
 │   ├── oracle-reprovision.md   # Oracle Cloud rebuild walkthrough
 │   └── legacy/                 # retired Powder CoreOS docs
+├── policy.hujson               # Tailscale policy file, applied by GitHub Actions on merge
 └── AGENTS.md                   # gotchas for anyone (human or agent) editing this repo
 ```
 
@@ -136,6 +137,14 @@ Full item list and verification snippet: `docs/1password-setup.md`.
 ## Tailscale services
 
 DockTail publishes labelled home containers as Tailscale Services at `https://<name>.<tailnet>.ts.net`. Mealie is the exception: it runs its own `ts-mealie` node and is public through Funnel. Telemetry also runs its own node, `ts-telemetry`, because it serves three ports and stays off Funnel. Watch exposes Uptime Kuma through Tailscale Serve.
+
+## Tailscale policy
+
+The tailnet policy file (ACLs, grants, SSH rules, tag owners) is `policy.hujson`. The admin console editor is locked and points here. To change access, edit the file and open a pull request: `.github/workflows/tailscale-policy.yml` validates it against the tailnet, and merging to `main` applies it.
+
+A bad policy can cut SSH to every host, because SSH runs over Tailscale. If that happens, an admin can still use **Edit anyway** in the console's Access controls page; copy the fix back into `policy.hujson` afterwards, or the next apply overwrites it.
+
+The workflow stores no Tailscale secret. It authenticates with GitHub OIDC against two federated identities under Trust credentials: one with `policy_file:read` that only pull request runs can use, and one with `policy_file` that only runs on `main` can use. Their client IDs and audiences are the repository variables `TS_POLICY_TEST_*` and `TS_POLICY_APPLY_*`.
 
 ## T3 Code telemetry
 

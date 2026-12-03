@@ -1,0 +1,55 @@
+name: tailscale-policy
+
+# Tests policy.hujson on pull requests and applies it to the tailnet on push
+# to main. Auth is GitHub OIDC against two Tailscale federated identities, so
+# no Tailscale secret is stored here:
+#   - test:  policy_file:read, subject repo:Mezzle/homelab:pull_request
+#   - apply: policy_file,      subject repo:Mezzle/homelab:ref:refs/heads/main
+# A pull request can therefore read and validate the policy but never write it.
+# Fork pull requests get no OIDC token, so the test fails there.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - policy.hujson
+      - .github/workflows/tailscale-policy.yml
+  pull_request:
+    paths:
+      - policy.hujson
+      - .github/workflows/tailscale-policy.yml
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: tailscale-policy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      # Every action in this job can mint the OIDC token that authenticates to
+      # Tailscale, so both are pinned to a commit rather than a movable tag.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Test policy
+        if: github.event_name == 'pull_request'
+        uses: tailscale/gitops-acl-action@5a4a17f5708e9bf96f4ee915a95e9f83c2eebe1a # v1.5.2
+        with:
+          oauth-client-id: ${{ vars.TS_POLICY_TEST_CLIENT_ID }}
+          audience: ${{ vars.TS_POLICY_TEST_AUDIENCE }}
+          # "-" is the tailnet the credential belongs to.
+          tailnet: "-"
+          action: test
+
+      - name: Apply policy
+        if: github.event_name == 'push'
+        uses: tailscale/gitops-acl-action@5a4a17f5708e9bf96f4ee915a95e9f83c2eebe1a # v1.5.2
+        with:
+          oauth-client-id: ${{ vars.TS_POLICY_APPLY_CLIENT_ID }}
+          audience: ${{ vars.TS_POLICY_APPLY_AUDIENCE }}
+          tailnet: "-"
+          action: apply
