@@ -146,7 +146,8 @@
 		// Rex is retired. Delete this once no device carries the tag.
 		"tag:rex":       ["mezzle@github"],
 		"tag:telemetry": ["mezzle@github"],
-		// Ephemeral spot VMs running a headless T3 server for powder.
+		// Ephemeral spot VMs running a headless T3 server for powder. Their
+		// auth key must carry only this tag; any other tag adds its access.
 		"tag:agent-box": ["autogroup:admin"],
 	},
 
