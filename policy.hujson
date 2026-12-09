@@ -76,6 +76,14 @@
 			"dst":    ["tag:homelab"],
 			"users":  ["homelab-operator"],
 		},
+		// Powder and the owner reach agent boxes as ubuntu. Powder fetches the
+		// box's T3 pairing code this way.
+		{
+			"action": "accept",
+			"src":    ["tag:dev", "mezzle@github"],
+			"dst":    ["tag:agent-box"],
+			"users":  ["ubuntu"],
+		},
 	],
 
 	"grants": [
@@ -87,10 +95,26 @@
 		},
 		// Tagged devices reach each other and the DockTail services, but not
 		// personal devices: a compromised server must not reach a workstation.
+		// The tags are listed, not autogroup:tagged, to leave out tag:agent-box.
+		// A new tag gets no access here until it is added to both lists.
 		{
-			"src": ["autogroup:tagged"],
-			"dst": ["autogroup:tagged", "tag:service"],
-			"ip":  ["*"],
+			"src": [
+				"tag:container", "tag:server", "tag:media", "tag:service", "tag:ai",
+				"tag:dev", "tag:homelab", "tag:funnel", "tag:rex", "tag:telemetry",
+			],
+			"dst": [
+				"tag:container", "tag:server", "tag:media", "tag:service", "tag:ai",
+				"tag:dev", "tag:homelab", "tag:funnel", "tag:rex", "tag:telemetry",
+			],
+			"ip": ["*"],
+		},
+		// Powder links agent boxes into its T3 server: SSH to fetch a pairing
+		// code, then T3 over Tailscale Serve on 443 (3773 is T3's own port).
+		// Agent boxes get no grant of their own.
+		{
+			"src": ["tag:dev"],
+			"dst": ["tag:agent-box"],
+			"ip":  ["tcp:22", "tcp:443", "tcp:3773"],
 		},
 		// Dev machines reach Home Assistant's API on prodigy, a personal
 		// device, for unattended agent runs. Only TCP 8123 opens; Tailscale
@@ -122,6 +146,9 @@
 		// Rex is retired. Delete this once no device carries the tag.
 		"tag:rex":       ["mezzle@github"],
 		"tag:telemetry": ["mezzle@github"],
+		// Ephemeral spot VMs running a headless T3 server for powder. Their
+		// auth key must carry only this tag; any other tag adds its access.
+		"tag:agent-box": ["autogroup:admin"],
 	},
 
 	"autoApprovers": {
@@ -191,6 +218,36 @@
 			"src":  "tag:telemetry",
 			"deny": ["prodigy:8123"],
 		},
+		// Powder and the owner reach an agent box on SSH and T3.
+		{
+			"src":    "tag:dev",
+			"proto":  "tcp",
+			"accept": ["tag:agent-box:22", "tag:agent-box:443", "tag:agent-box:3773"],
+		},
+		{
+			"src":    "mezzle@github",
+			"proto":  "tcp",
+			"accept": ["tag:agent-box:22", "tag:agent-box:443", "tag:agent-box:3773"],
+		},
+		// Other servers don't reach an agent box.
+		{
+			"src":  "tag:server",
+			"deny": ["tag:agent-box:22", "tag:agent-box:443", "tag:agent-box:3773"],
+		},
+		{
+			"src":  "tag:homelab",
+			"deny": ["tag:agent-box:22", "tag:agent-box:443", "tag:agent-box:3773"],
+		},
+		// An agent box reaches nothing on the tailnet.
+		{
+			"src":  "tag:agent-box",
+			"deny": [
+				"cube:22", "cube:3773", "prodigy:8123", "prodigy:22",
+				"tag:telemetry:443", "tag:telemetry:4318", "tag:telemetry:8443",
+				"tag:server:22", "tag:dev:22", "tag:dev:3773", "powder:22",
+				"tag:homelab:22", "tag:service:443", "tag:agent-box:22",
+			],
+		},
 	],
 
 	"sshTests": [
@@ -234,6 +291,25 @@
 			"src":  "mezzle@github",
 			"dst":  ["tag:funnel", "tag:telemetry"],
 			"deny": ["root", "mez"],
+		},
+		// Powder and the owner get ubuntu on an agent box, and not root or mez.
+		{
+			"src":    "tag:dev",
+			"dst":    ["tag:agent-box"],
+			"accept": ["ubuntu"],
+			"deny":   ["root", "mez"],
+		},
+		{
+			"src":    "mezzle@github",
+			"dst":    ["tag:agent-box"],
+			"accept": ["ubuntu"],
+			"deny":   ["root", "mez"],
+		},
+		// An agent box gets no login on servers, powder or the home-lab host.
+		{
+			"src":  "tag:agent-box",
+			"dst":  ["tag:server", "tag:dev", "tag:homelab"],
+			"deny": ["mez", "root", "ubuntu", "homelab-operator", "pihole"],
 		},
 	],
 }
