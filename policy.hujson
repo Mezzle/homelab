@@ -109,11 +109,12 @@
 			"ip": ["*"],
 		},
 		// Powder links agent boxes into its T3 server: SSH to fetch a pairing
-		// code, then T3 on 3773. Agent boxes get no grant of their own.
+		// code, then T3 over Tailscale Serve on 443 (3773 is T3's own port).
+		// Agent boxes get no grant of their own.
 		{
 			"src": ["tag:dev"],
 			"dst": ["tag:agent-box"],
-			"ip":  ["tcp:22", "tcp:3773"],
+			"ip":  ["tcp:22", "tcp:443", "tcp:3773"],
 		},
 		// Dev machines reach Home Assistant's API on prodigy, a personal
 		// device, for unattended agent runs. Only TCP 8123 opens; Tailscale
@@ -220,21 +221,21 @@
 		{
 			"src":    "tag:dev",
 			"proto":  "tcp",
-			"accept": ["tag:agent-box:22", "tag:agent-box:3773"],
+			"accept": ["tag:agent-box:22", "tag:agent-box:443", "tag:agent-box:3773"],
 		},
 		{
 			"src":    "mezzle@github",
 			"proto":  "tcp",
-			"accept": ["tag:agent-box:22", "tag:agent-box:3773"],
+			"accept": ["tag:agent-box:22", "tag:agent-box:443", "tag:agent-box:3773"],
 		},
 		// Other servers don't reach an agent box.
 		{
 			"src":  "tag:server",
-			"deny": ["tag:agent-box:22", "tag:agent-box:3773"],
+			"deny": ["tag:agent-box:22", "tag:agent-box:443", "tag:agent-box:3773"],
 		},
 		{
 			"src":  "tag:homelab",
-			"deny": ["tag:agent-box:22", "tag:agent-box:3773"],
+			"deny": ["tag:agent-box:22", "tag:agent-box:443", "tag:agent-box:3773"],
 		},
 		// An agent box reaches nothing on the tailnet.
 		{
