@@ -80,7 +80,7 @@ if [[ "${1:-}" == "--verify" ]]; then
   for db_file in "$VERIFY_DIR"/*.db; do
     [[ -f "$db_file" ]] || continue
     db_name=$(basename "$db_file")
-    if sqlite3 "$db_file" "PRAGMA integrity_check;" | grep -q "^ok$"; then
+    if grep -q "^ok$" < <(sqlite3 "$db_file" "PRAGMA integrity_check;"); then
       log "  OK: $db_name (integrity check passed)"
     else
       log "  FAIL: $db_name (integrity check FAILED)"

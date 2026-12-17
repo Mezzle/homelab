@@ -52,8 +52,8 @@ mount_ok() {
 consumers_of() {
   local path="$1" c
   for c in $(docker ps --format '{{.Names}}' 2>/dev/null); do
-    if docker inspect "$c" --format '{{range .Mounts}}{{.Source}}
-{{end}}' 2>/dev/null | grep -qxF "$path"; then
+    if grep -qxF "$path" < <(docker inspect "$c" --format '{{range .Mounts}}{{.Source}}
+{{end}}' 2>/dev/null); then
       echo "$c"
     fi
   done
