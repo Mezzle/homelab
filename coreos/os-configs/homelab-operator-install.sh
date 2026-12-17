@@ -19,6 +19,7 @@ Usage: homelab-operator <command> [argument]
   logs <unit>             last hour of a named systemd unit
   status <unit>           status of a named systemd unit
   containers              Docker container status
+  diun-log                last 72 hours of Diun's container log, with timestamps
   gitops-status           status and recent output of GitOps sync
   restart <unit>          restart an approved service after human approval
   gitops                  run GitOps sync after human approval
@@ -54,6 +55,9 @@ case "${1:-}" in
     ;;
   containers)
     docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}'
+    ;;
+  diun-log)
+    docker logs --timestamps --since 72h diun
     ;;
   gitops-status)
     systemctl status --no-pager gitops-sync.timer gitops-sync.service
