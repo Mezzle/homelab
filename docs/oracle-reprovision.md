@@ -83,7 +83,8 @@ ssh core@pancake true # this must fail from powder
 
 `homelab-operator restart`, `gitops`, and `reboot` are intentionally permitted
 by the wrapper. Agents must ask before using them. Scheduled diagnostics use
-only `summary`, `logs`, `status`, `containers`, and `gitops-status`.
+only `summary`, `logs`, `status`, `containers`, `diun-log`, and
+`gitops-status`.
 
 ## Create Powder
 
