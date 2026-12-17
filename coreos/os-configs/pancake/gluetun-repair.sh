@@ -54,8 +54,8 @@ fi
 
 # Do not turn authentication, firewall, or provider outages into repeated
 # manifest downloads. This repair is specifically for dead cached endpoints.
-if ! docker logs --since 15m gluetun 2>&1 \
-  | grep -Eq 'TLS key negotiation failed|server IP address .* no longer valid'; then
+if ! grep -Eq 'TLS key negotiation failed|server IP address .* no longer valid' \
+  < <(docker logs --since 15m gluetun 2>&1); then
   log "Gluetun is $health without a stale-endpoint signature; leaving it for alerting"
   exit 0
 fi

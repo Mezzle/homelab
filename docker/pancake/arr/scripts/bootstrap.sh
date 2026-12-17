@@ -125,7 +125,7 @@ log "Configuring root folders..."
 
 # Sonarr — /data/media/TV
 EXISTING=$(api_get "$SONARR_URL/api/v3/rootfolder?apikey=$SONARR_KEY")
-if echo "$EXISTING" | grep -q "/data/media/TV"; then
+if grep -q "/data/media/TV" <<<"$EXISTING"; then
   ok "Sonarr root folder already configured"
 else
   STATUS=$(api_call POST "$SONARR_URL/api/v3/rootfolder?apikey=$SONARR_KEY" \
@@ -135,7 +135,7 @@ fi
 
 # Radarr — /data/media/Movies
 EXISTING=$(api_get "$RADARR_URL/api/v3/rootfolder?apikey=$RADARR_KEY")
-if echo "$EXISTING" | grep -q "/data/media/Movies"; then
+if grep -q "/data/media/Movies" <<<"$EXISTING"; then
   ok "Radarr root folder already configured"
 else
   STATUS=$(api_call POST "$RADARR_URL/api/v3/rootfolder?apikey=$RADARR_KEY" \
@@ -152,7 +152,7 @@ log "Configuring Prowlarr app sync..."
 EXISTING_APPS=$(api_get "$PROWLARR_URL/api/v1/applications?apikey=$PROWLARR_KEY")
 
 # Prowlarr → Sonarr
-if echo "$EXISTING_APPS" | grep -q "Sonarr"; then
+if grep -q "Sonarr" <<<"$EXISTING_APPS"; then
   ok "Prowlarr → Sonarr already configured"
 else
   STATUS=$(api_call POST "$PROWLARR_URL/api/v1/applications?apikey=$PROWLARR_KEY" \
@@ -172,7 +172,7 @@ else
 fi
 
 # Prowlarr → Radarr
-if echo "$EXISTING_APPS" | grep -q "Radarr"; then
+if grep -q "Radarr" <<<"$EXISTING_APPS"; then
   ok "Prowlarr → Radarr already configured"
 else
   STATUS=$(api_call POST "$PROWLARR_URL/api/v1/applications?apikey=$PROWLARR_KEY" \
@@ -214,7 +214,7 @@ fi
 
 # Create the HTTP proxy (idempotent by name)
 EXISTING_PROXIES=$(api_get "$PROWLARR_URL/api/v1/indexerproxy?apikey=$PROWLARR_KEY")
-if echo "$EXISTING_PROXIES" | grep -q "gluetun"; then
+if grep -q "gluetun" <<<"$EXISTING_PROXIES"; then
   ok "gluetun HTTP proxy already configured"
 else
   STATUS=$(api_call POST "$PROWLARR_URL/api/v1/indexerproxy?apikey=$PROWLARR_KEY" \
@@ -292,7 +292,7 @@ for app in sonarr radarr; do
   local_key=$([ "$app" = "sonarr" ] && echo "$SONARR_KEY" || echo "$RADARR_KEY")
 
   EXISTING_NOTIFS=$(api_get "$local_url/api/v3/notification?apikey=$local_key")
-  if echo "$EXISTING_NOTIFS" | grep -q "Plex"; then
+  if grep -q "Plex" <<<"$EXISTING_NOTIFS"; then
     ok "Plex notification in $app already configured"
   else
     STATUS=$(api_call POST "$local_url/api/v3/notification?apikey=$local_key" \
