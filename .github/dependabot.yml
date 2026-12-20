@@ -1,0 +1,43 @@
+# Dependabot: weekly version updates, minor and patch grouped per ecosystem,
+# majors one PR each, 7-day cooldown. Security updates are enabled in settings.
+version: 2
+updates:
+  - package-ecosystem: "docker-compose"
+    directories:
+      - "/docker/charm/home"
+      - "/docker/charm/infra"
+      - "/docker/charm/monitoring"
+      - "/docker/pancake/arr"
+      - "/docker/pancake/immich"
+      - "/docker/pancake/infra"
+      - "/docker/pancake/mealie"
+      - "/docker/pancake/music"
+      - "/docker/pancake/speedtest"
+      - "/docker/pancake/telemetry"
+      - "/docker/watch/monitoring"
+    schedule:
+      interval: "weekly"
+      day: "thursday"
+      time: "04:00"
+      timezone: "Europe/London"
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "thursday"
+      time: "04:00"
+      timezone: "Europe/London"
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
