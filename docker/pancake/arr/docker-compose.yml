@@ -446,7 +446,7 @@ services:
   # 7 days of backups. Manual trigger: ./stack.sh backup
   ##########################################################################
   backup:
-    image: alpine:3.21
+    image: alpine:3.24
     container_name: backup
     restart: unless-stopped
     <<: *security-opts
