@@ -187,17 +187,25 @@ Add any tagged T3 hosts to `src`.
 
 [`hansard serve`](https://github.com/Mezzle/hansard) runs on pancake as `hansard.service`, at `http://pancake.corgi-justice.ts.net:8418`. It is a host unit from the os-configs manifest, not a compose stack: it asks the host's tailscaled which machine is behind each connection, so it can't sit behind DockTail or any other proxy or NAT.
 
-It has no login, and the sessions are private. The unit only accepts tailnet addresses, which also keeps out the other containers on pancake. Among tailnet devices the policy decides: today that is every personal device and every tag in the tagged-devices grant in `policy.hujson`.
+It has no login, and the sessions are private, so the unit only accepts the devices named in its `IPAddressAllow=`. For now that is cube. To let another in, add a line with its tailnet address to `coreos/os-configs/pancake/hansard.service`, push, and restart the service on pancake.
 
-It runs as its own `hansard` user (uid and gid 818). On a host that wasn't installed from the current `pancake.bu`, set it up once:
+It runs as its own `hansard` user (uid and gid 818). On a host that wasn't installed from the current `pancake.bu`, create it once:
 
 ```bash
 sudo groupadd --system --gid 818 hansard
 sudo useradd --system --uid 818 --gid hansard --no-create-home --home-dir / --shell /usr/sbin/nologin hansard
-sudo systemctl enable --now hansard.service
 ```
 
-To upgrade, change `VERSION` and `SHA256` in `coreos/os-configs/pancake/hansard-install.sh` and push. gitops-sync installs the script but doesn't restart the service, so then run `sudo systemctl start hansard-install.service && sudo systemctl restart hansard.service`: the first fails if it can't install that version, and the second alone would start the old one. Changes to `hansard.service` need the same restart.
+Its repo is private, so the program is copied over from a laptop, for the first install and for each upgrade:
+
+```bash
+v=v0.2.0
+gh release download "$v" -R Mezzle/hansard -p "*_linux_amd64.tar.gz" -p checksums.txt
+shasum -a 256 --ignore-missing -c checksums.txt
+tar -xzf "hansard_${v}_linux_amd64.tar.gz" hansard
+scp hansard pancake:
+ssh -t pancake 'sudo install -m 0755 hansard /usr/local/bin/hansard.new && sudo restorecon /usr/local/bin/hansard.new && sudo mv -f /usr/local/bin/hansard.new /usr/local/bin/hansard && rm hansard && sudo systemctl enable hansard.service && sudo systemctl restart hansard.service'
+```
 
 ## OS management
 

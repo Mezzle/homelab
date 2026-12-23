@@ -5,13 +5,14 @@
 # (no DockTail, proxy or NAT in front) and a socket that is recreated whenever
 # tailscaled restarts, which leaves a container's bind mount stale.
 #
-# hansard has no login: whatever can reach the port can read every session.
+# hansard has no login: whatever can reach the port can read every session. So
+# IPAddressAllow= below names each device that may.
+#
+# /usr/local/bin/hansard is copied over by hand; see README.
 [Unit]
 Description=hansard session archive
-After=tailscaled.service network-online.target firewalld.service hansard-install.service
+After=tailscaled.service network-online.target firewalld.service
 Wants=tailscaled.service network-online.target
-# Wants, not Requires: if GitHub is down, start the version already installed.
-Wants=hansard-install.service
 RequiresMountsFor=/var/mnt/storage
 # Never give up: until tailscaled has an address, hansard exits at once.
 StartLimitIntervalSec=0
@@ -29,10 +30,6 @@ ExecStartPre=+/usr/bin/install -d -m 0700 -o hansard -g hansard /var/mnt/storage
 # survives a reload, and the line without it applies the rule now.
 ExecStartPre=+/usr/bin/firewall-cmd --quiet --permanent --add-rich-rule='rule family="ipv4" source address="100.64.0.0/10" port port="8418" protocol="tcp" accept'
 ExecStartPre=+/usr/bin/firewall-cmd --quiet --add-rich-rule='rule family="ipv4" source address="100.64.0.0/10" port port="8418" protocol="tcp" accept'
-# tailscaled drops tailnet addresses that arrive from anywhere but the tunnel,
-# except these, ChromeOS's own, which someone on the LAN could forge.
-ExecStartPre=+/usr/bin/firewall-cmd --quiet --permanent --add-rich-rule='rule family="ipv4" source address="100.115.92.0/23" port port="8418" protocol="tcp" drop'
-ExecStartPre=+/usr/bin/firewall-cmd --quiet --add-rich-rule='rule family="ipv4" source address="100.115.92.0/23" port port="8418" protocol="tcp" drop'
 # No --listen: the default is port 8418 on the tailnet address only.
 ExecStart=/usr/local/bin/hansard serve --data-dir /var/mnt/storage/hansard --index /var/lib/hansard/archive.db
 Restart=always
@@ -40,10 +37,11 @@ RestartSec=10
 # An index rebuild runs before it answers, but the unit counts as started.
 MemoryMax=2G
 
-# firewalld lets containers on this host reach every host port, the tailnet
-# address included. Drop anything that isn't from the tailnet.
+# The devices that may connect, by tailnet address. Everything else is dropped,
+# this host's containers included, which firewalld would let in.
 IPAddressDeny=any
-IPAddressAllow=100.64.0.0/10
+# cube
+IPAddressAllow=100.66.132.14
 
 NoNewPrivileges=yes
 ProtectSystem=strict

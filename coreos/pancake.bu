@@ -169,11 +169,6 @@ storage:
       contents:
         local: os-configs/pancake/speedtest-usb-routing.sh
 
-    - path: /usr/local/sbin/hansard-install.sh
-      mode: 0755
-      contents:
-        local: os-configs/pancake/hansard-install.sh
-
 systemd:
   units:
     - name: docker.service
@@ -434,8 +429,6 @@ systemd:
     ##################################################################
     # hansard session archive — a host unit, not a compose stack
     ##################################################################
-    - name: hansard-install.service
-      contents_local: os-configs/pancake/hansard-install.service
     - name: hansard.service
       enabled: true
       contents_local: os-configs/pancake/hansard.service
