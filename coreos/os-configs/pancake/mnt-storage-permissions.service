@@ -7,7 +7,7 @@ Requires=var-mnt-storage.mount
 Type=oneshot
 RemainAfterExit=yes
 # hansard/ belongs to its own user; see hansard.service.
-ExecStart=/usr/bin/find /var/mnt/storage -path /var/mnt/storage/hansard -prune -o -exec /usr/bin/chown -h mez:mez {} +
+ExecStart=/usr/bin/find /var/mnt/storage -path /var/mnt/storage/hansard -prune -o -execdir /usr/bin/chown -h mez:mez {} +
 
 [Install]
 WantedBy=local-fs.target

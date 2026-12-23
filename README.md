@@ -199,12 +199,16 @@ sudo useradd --system --uid 818 --gid hansard --no-create-home --home-dir / --sh
 Its repo is private, so the program is copied over from a laptop, for the first install and for each upgrade:
 
 ```bash
-v=v0.2.0
-gh release download "$v" -R Mezzle/hansard -p "*_linux_amd64.tar.gz" -p checksums.txt
-shasum -a 256 --ignore-missing -c checksums.txt
-tar -xzf "hansard_${v}_linux_amd64.tar.gz" hansard
-scp hansard pancake:
-ssh -t pancake 'sudo install -m 0755 hansard /usr/local/bin/hansard.new && sudo restorecon /usr/local/bin/hansard.new && sudo mv -f /usr/local/bin/hansard.new /usr/local/bin/hansard && rm hansard && sudo systemctl enable hansard.service && sudo systemctl restart hansard.service'
+(
+  set -e
+  v=v0.2.0
+  cd "$(mktemp -d)"
+  gh release download "$v" -R Mezzle/hansard -p "*_linux_amd64.tar.gz" -p checksums.txt
+  shasum -a 256 --ignore-missing -c checksums.txt
+  tar -xzf "hansard_${v}_linux_amd64.tar.gz" hansard
+  scp hansard pancake:hansard.new
+  ssh -t pancake 'sudo install -m 0755 hansard.new /usr/local/bin/hansard.new && sudo restorecon /usr/local/bin/hansard.new && sudo mv -f /usr/local/bin/hansard.new /usr/local/bin/hansard && rm hansard.new && sudo systemctl enable hansard.service && sudo systemctl restart hansard.service'
+)
 ```
 
 ## OS management

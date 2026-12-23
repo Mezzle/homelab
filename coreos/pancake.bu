@@ -274,9 +274,10 @@ systemd:
         [Install]
         WantedBy=local-fs.target
 
-    - name: var-mnt-storage-permissions.service
+    # Named as it is on the installed host, so that gitops-sync replaces that one.
+    - name: mnt-storage-permissions.service
       enabled: true
-      contents_local: os-configs/pancake/var-mnt-storage-permissions.service
+      contents_local: os-configs/pancake/mnt-storage-permissions.service
 
     ##################################################################
     # NAS CIFS mounts — /var/mnt/nas/{media,backup,photos}
