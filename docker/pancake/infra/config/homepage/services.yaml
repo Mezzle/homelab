@@ -73,6 +73,10 @@
         icon: mealie.svg
         href: https://mealie.{{HOMEPAGE_VAR_TAILNET}}.ts.net
         description: Recipes and meal planning
+    - Hansard:
+        icon: mdi-archive-search
+        href: http://pancake.{{HOMEPAGE_VAR_TAILNET}}.ts.net:8418
+        description: Agent session archive
 
 - Infrastructure:
     - Portainer (Pancake):

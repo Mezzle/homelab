@@ -142,6 +142,13 @@ GROUPS: dict[str, list[dict]] = {
             keyword="Homepage",
             interval=60,
         ),
+        # The stylesheet, not a page that lists sessions.
+        dict(
+            type=MonitorType.HTTP,
+            name="Hansard",
+            url=f"http://pancake.{TS}:8418/style.css",
+            interval=60,
+        ),
         dict(
             type=MonitorType.PING,
             name="pancake (host)",

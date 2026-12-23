@@ -19,7 +19,8 @@ Infrastructure-as-code for a multi-machine homelab using uCore at home and Ubunt
 │  telemetry  T3 Code OTLP + analytics,       │
 │             Grafana (tailnet only)          │
 │  infra      DockTail, Portainer, Homepage,  │
-│             Diun                            │  ┌──────────────────────────────┐
+│             Diun                            │
+│  hansard    Session archive (host unit)     │  ┌──────────────────────────────┐
 │                                             │  │  watch (Oracle Cloud E2)     │
 │  SSD: OS + Docker + appdata                 │  │  Ubuntu · off-site           │
 │  HDD: rclone cache, music                   │  │                              │
@@ -109,6 +110,8 @@ git push                                     # deploys within 5 minutes
 | App config and databases | `./appdata/` on the SSD | `backup.timer` nightly (all stacks); arr and mealie have their own sqlite-safe containers |
 | Media, photos | NAS over CIFS, mounted by systemd on pancake | NAS |
 | rclone cache, music | `/var/mnt/storage` (pancake HDD) | none, rebuildable |
+| Session archive objects | `/var/mnt/storage/hansard` (pancake HDD) | none yet, **not rebuildable**; the machines that sent them still have their captures |
+| Session archive index | `/var/lib/hansard/archive.db` (pancake SSD) | none, rebuilt from the objects |
 | Secrets | `.env`, synced from 1Password | 1Password |
 
 Backups land in `/var/mnt/nas/backup/<host>/` on pancake and `/var/backups/homelab/<host>/` on charm. Each host pushes a heartbeat to the `host-backup (<host>)` Uptime Kuma monitor, so a backup that stops running alerts.
@@ -179,6 +182,25 @@ Prometheus keeps T3's metric names as declared (`translation_strategy: Underscor
 ```
 
 Add any tagged T3 hosts to `src`.
+
+## Session archive (hansard)
+
+[`hansard serve`](https://github.com/Mezzle/hansard) runs on pancake as `hansard.service`, at `http://pancake.corgi-justice.ts.net:8418`. It is a host unit from the os-configs manifest, not a compose stack: it asks the host's tailscaled which machine is behind each connection, so it can't sit behind DockTail or any other proxy or NAT.
+
+It has no login, and the sessions are private. The unit only accepts tailnet addresses, which also keeps out the other containers on pancake. Among tailnet devices the policy decides: today that is every personal device and every tag in the tagged-devices grant in `policy.hujson`.
+
+It runs as its own `hansard` user (uid and gid 818). On a host that wasn't installed from the current `pancake.bu`, set it up once:
+
+```bash
+# On an older install this unit gives everything on the HDD to mez at each boot
+sudo systemctl disable mnt-storage-permissions.service
+
+sudo groupadd --system --gid 818 hansard
+sudo useradd --system --uid 818 --gid hansard --no-create-home --home-dir / --shell /usr/sbin/nologin hansard
+sudo systemctl enable --now hansard.service
+```
+
+To upgrade, change `VERSION` and `SHA256` in `coreos/os-configs/pancake/hansard-install.sh` and push. gitops-sync installs the script but doesn't restart the service, so then run `sudo systemctl restart hansard.service`. Changes to `hansard.service` need the same restart. To recreate the index, stop the service, delete `/var/lib/hansard/archive.db*` and start it.
 
 ## OS management
 

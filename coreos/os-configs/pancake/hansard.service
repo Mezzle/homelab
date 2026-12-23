@@ -1,0 +1,55 @@
+# Session archive for the tailnet: http://pancake.<tailnet>.ts.net:8418
+#
+# A host unit, not a compose stack. hansard names the machine behind each
+# connection through tailscaled's LocalAPI, so it needs the real client address
+# (no DockTail, proxy or NAT in front) and a socket that is recreated whenever
+# tailscaled restarts, which leaves a container's bind mount stale.
+#
+# hansard has no login: whatever can reach the port can read every session.
+[Unit]
+Description=hansard session archive
+After=tailscaled.service network-online.target firewalld.service hansard-install.service
+Wants=tailscaled.service network-online.target
+# Wants, not Requires: if GitHub is down, start the version already installed.
+Wants=hansard-install.service
+# Restarting firewalld drops the rule added below. So does `firewall-cmd
+# --reload`, after which this unit needs a restart.
+PartOf=firewalld.service
+RequiresMountsFor=/var/mnt/storage
+# Never give up: until tailscaled has an address, hansard exits at once.
+StartLimitIntervalSec=0
+
+[Service]
+User=hansard
+Group=hansard
+UMask=0077
+# Objects on the HDD, the rebuildable index in /var/lib/hansard on the SSD.
+# Neither is under /srv/docker, so backup-host.sh copies neither.
+StateDirectory=hansard
+StateDirectoryMode=0700
+ExecStartPre=+/usr/bin/install -d -m 0700 -o hansard -g hansard /var/mnt/storage/hansard
+# firewalld rejects tailnet traffic to host ports that aren't opened.
+ExecStartPre=+/usr/bin/firewall-cmd --quiet --add-rich-rule='rule family="ipv4" source address="100.64.0.0/10" port port="8418" protocol="tcp" accept'
+# No --listen: the default is port 8418 on the tailnet address only.
+ExecStart=/usr/local/bin/hansard serve --data-dir /var/mnt/storage/hansard --index /var/lib/hansard/archive.db
+ExecStopPost=-+/usr/bin/firewall-cmd --quiet --remove-rich-rule='rule family="ipv4" source address="100.64.0.0/10" port port="8418" protocol="tcp" accept'
+Restart=always
+RestartSec=10
+# An index rebuild runs before it answers, but the unit counts as started.
+MemoryMax=2G
+
+# firewalld lets containers on this host reach every host port, the tailnet
+# address included. Drop anything that isn't from the tailnet.
+IPAddressDeny=any
+IPAddressAllow=100.64.0.0/10
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+# The whole disk, because the first ExecStartPre= runs under this too.
+ReadWritePaths=/var/mnt/storage
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+
+[Install]
+WantedBy=multi-user.target

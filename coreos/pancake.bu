@@ -35,6 +35,9 @@ version: "1.7.0"
 passwd:
   groups:
     - name: docker
+    - name: hansard
+      gid: 818
+      system: true
   users:
     - name: mez
       ssh_authorized_keys:
@@ -45,6 +48,14 @@ passwd:
       shell: /bin/bash
     - name: homelab-operator
       shell: /bin/bash
+    # Fixed IDs: the objects on the HDD outlive a reinstall.
+    - name: hansard
+      uid: 818
+      primary_group: hansard
+      system: true
+      no_create_home: true
+      home_dir: /
+      shell: /usr/sbin/nologin
 
 storage:
   directories:
@@ -157,6 +168,11 @@ storage:
       mode: 0755
       contents:
         local: os-configs/pancake/speedtest-usb-routing.sh
+
+    - path: /usr/local/sbin/hansard-install.sh
+      mode: 0755
+      contents:
+        local: os-configs/pancake/hansard-install.sh
 
 systemd:
   units:
@@ -274,7 +290,8 @@ systemd:
         [Service]
         Type=oneshot
         RemainAfterExit=yes
-        ExecStart=/usr/bin/chown -R mez:mez /var/mnt/storage
+        # hansard/ belongs to its own user; see hansard.service.
+        ExecStart=/usr/bin/find /var/mnt/storage -path /var/mnt/storage/hansard -prune -o -exec /usr/bin/chown -h mez:mez {} +
 
         [Install]
         WantedBy=local-fs.target
@@ -426,6 +443,15 @@ systemd:
     - name: speedtest-usb-routing.timer
       enabled: true
       contents_local: os-configs/pancake/speedtest-usb-routing.timer
+
+    ##################################################################
+    # hansard session archive — a host unit, not a compose stack
+    ##################################################################
+    - name: hansard-install.service
+      contents_local: os-configs/pancake/hansard-install.service
+    - name: hansard.service
+      enabled: true
+      contents_local: os-configs/pancake/hansard.service
 
     ##################################################################
     # Shared units from coreos/os-configs/common/. gitops-sync keeps
