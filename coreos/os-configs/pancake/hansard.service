@@ -26,9 +26,13 @@ StateDirectory=hansard
 StateDirectoryMode=0700
 ExecStartPre=+/usr/bin/install -d -m 0700 -o hansard -g hansard /var/mnt/storage/hansard
 # firewalld rejects tailnet traffic to host ports that aren't opened. Permanent
-# survives a reload, and the second line applies it now.
+# survives a reload, and the line without it applies the rule now.
 ExecStartPre=+/usr/bin/firewall-cmd --quiet --permanent --add-rich-rule='rule family="ipv4" source address="100.64.0.0/10" port port="8418" protocol="tcp" accept'
 ExecStartPre=+/usr/bin/firewall-cmd --quiet --add-rich-rule='rule family="ipv4" source address="100.64.0.0/10" port port="8418" protocol="tcp" accept'
+# tailscaled drops tailnet addresses that arrive from anywhere but the tunnel,
+# except these, ChromeOS's own, which someone on the LAN could forge.
+ExecStartPre=+/usr/bin/firewall-cmd --quiet --permanent --add-rich-rule='rule family="ipv4" source address="100.115.92.0/23" port port="8418" protocol="tcp" drop'
+ExecStartPre=+/usr/bin/firewall-cmd --quiet --add-rich-rule='rule family="ipv4" source address="100.115.92.0/23" port port="8418" protocol="tcp" drop'
 # No --listen: the default is port 8418 on the tailnet address only.
 ExecStart=/usr/local/bin/hansard serve --data-dir /var/mnt/storage/hansard --index /var/lib/hansard/archive.db
 Restart=always

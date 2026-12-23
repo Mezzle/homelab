@@ -197,7 +197,7 @@ sudo useradd --system --uid 818 --gid hansard --no-create-home --home-dir / --sh
 sudo systemctl enable --now hansard.service
 ```
 
-To upgrade, change `VERSION` and `SHA256` in `coreos/os-configs/pancake/hansard-install.sh` and push. gitops-sync installs the script but doesn't restart the service, so then run `sudo systemctl start hansard-install.service && sudo systemctl restart hansard.service`: the first fails if it can't install that version, and the second alone would start the old one. Changes to `hansard.service` need the same restart. To recreate the index, stop the service, delete `/var/lib/hansard/archive.db*` and start it.
+To upgrade, change `VERSION` and `SHA256` in `coreos/os-configs/pancake/hansard-install.sh` and push. gitops-sync installs the script but doesn't restart the service, so then run `sudo systemctl start hansard-install.service && sudo systemctl restart hansard.service`: the first fails if it can't install that version, and the second alone would start the old one. Changes to `hansard.service` need the same restart.
 
 ## OS management
 
