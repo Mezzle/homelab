@@ -13,9 +13,7 @@
 set -euo pipefail
 
 VERSION=v0.2.0
-# FIXME before the PR: the checksum of the v0.2.0 release. Until it is filled
-# in, the check below fails and nothing is installed.
-SHA256=REPLACE_WITH_V0_2_0_LINUX_AMD64_SHA256
+SHA256=dbdb269d9143d76c0478ad3bd071a08b729cf3a9dad8d6f688978e3cd02e8971
 
 BIN=/usr/local/bin/hansard
 
