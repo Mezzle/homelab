@@ -202,7 +202,8 @@ Its repo is private, so the program is copied over from a laptop, for the first 
 (
   set -e
   v=v0.2.0
-  cd "$(mktemp -d)"
+  dir=$(mktemp -d)
+  cd "$dir"
   gh release download "$v" -R Mezzle/hansard -p "*_linux_amd64.tar.gz" -p checksums.txt
   shasum -a 256 --ignore-missing -c checksums.txt
   tar -xzf "hansard_${v}_linux_amd64.tar.gz" hansard
