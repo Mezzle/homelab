@@ -6,9 +6,9 @@
 # nothing if the pinned version is already there, so a start needs no network.
 #
 # To upgrade or roll back: change VERSION and SHA256 together, push, wait for
-# gitops-sync, then `sudo systemctl restart hansard.service` on pancake. The
-# checksum is the hansard_<version>_linux_amd64.tar.gz line of the release's
-# checksums.txt.
+# gitops-sync, then start hansard-install.service and restart hansard.service
+# on pancake (see README). The checksum is the
+# hansard_<version>_linux_amd64.tar.gz line of the release's checksums.txt.
 ###############################################################################
 set -euo pipefail
 

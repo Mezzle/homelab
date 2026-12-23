@@ -281,20 +281,7 @@ systemd:
 
     - name: var-mnt-storage-permissions.service
       enabled: true
-      contents: |
-        [Unit]
-        Description=Set ownership on /var/mnt/storage after mount
-        After=var-mnt-storage.mount
-        Requires=var-mnt-storage.mount
-
-        [Service]
-        Type=oneshot
-        RemainAfterExit=yes
-        # hansard/ belongs to its own user; see hansard.service.
-        ExecStart=/usr/bin/find /var/mnt/storage -path /var/mnt/storage/hansard -prune -o -exec /usr/bin/chown -h mez:mez {} +
-
-        [Install]
-        WantedBy=local-fs.target
+      contents_local: os-configs/pancake/var-mnt-storage-permissions.service
 
     ##################################################################
     # NAS CIFS mounts — /var/mnt/nas/{media,backup,photos}

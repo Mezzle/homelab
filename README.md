@@ -192,15 +192,12 @@ It has no login, and the sessions are private. The unit only accepts tailnet add
 It runs as its own `hansard` user (uid and gid 818). On a host that wasn't installed from the current `pancake.bu`, set it up once:
 
 ```bash
-# On an older install this unit gives everything on the HDD to mez at each boot
-sudo systemctl disable mnt-storage-permissions.service
-
 sudo groupadd --system --gid 818 hansard
 sudo useradd --system --uid 818 --gid hansard --no-create-home --home-dir / --shell /usr/sbin/nologin hansard
 sudo systemctl enable --now hansard.service
 ```
 
-To upgrade, change `VERSION` and `SHA256` in `coreos/os-configs/pancake/hansard-install.sh` and push. gitops-sync installs the script but doesn't restart the service, so then run `sudo systemctl restart hansard.service`. Changes to `hansard.service` need the same restart. To recreate the index, stop the service, delete `/var/lib/hansard/archive.db*` and start it.
+To upgrade, change `VERSION` and `SHA256` in `coreos/os-configs/pancake/hansard-install.sh` and push. gitops-sync installs the script but doesn't restart the service, so then run `sudo systemctl start hansard-install.service && sudo systemctl restart hansard.service`: the first fails if it can't install that version, and the second alone would start the old one. Changes to `hansard.service` need the same restart. To recreate the index, stop the service, delete `/var/lib/hansard/archive.db*` and start it.
 
 ## OS management
 
