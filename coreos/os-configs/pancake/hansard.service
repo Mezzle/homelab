@@ -1,0 +1,55 @@
+# Session archive for the tailnet: http://pancake.<tailnet>.ts.net:8418
+#
+# A host unit, not a compose stack. hansard names the machine behind each
+# connection through tailscaled's LocalAPI, so it needs the real client address
+# (no DockTail, proxy or NAT in front) and a socket that is recreated whenever
+# tailscaled restarts, which leaves a container's bind mount stale.
+#
+# hansard has no login: whatever can reach the port can read every session. So
+# IPAddressAllow= below names each device that may.
+#
+# /usr/local/bin/hansard is copied over by hand; see README.
+[Unit]
+Description=hansard session archive
+After=tailscaled.service network-online.target firewalld.service
+Wants=tailscaled.service network-online.target
+RequiresMountsFor=/var/mnt/storage
+# Never give up: until tailscaled has an address, hansard exits at once.
+StartLimitIntervalSec=0
+
+[Service]
+User=hansard
+Group=hansard
+UMask=0077
+# Objects on the HDD, the rebuildable index in /var/lib/hansard on the SSD.
+# Neither is under /srv/docker, so backup-host.sh copies neither.
+StateDirectory=hansard
+StateDirectoryMode=0700
+ExecStartPre=+/usr/bin/install -d -m 0700 -o hansard -g hansard /var/mnt/storage/hansard
+# firewalld rejects tailnet traffic to host ports that aren't opened. Permanent
+# survives a reload, and the line without it applies the rule now.
+ExecStartPre=+/usr/bin/firewall-cmd --quiet --permanent --add-rich-rule='rule family="ipv4" source address="100.64.0.0/10" port port="8418" protocol="tcp" accept'
+ExecStartPre=+/usr/bin/firewall-cmd --quiet --add-rich-rule='rule family="ipv4" source address="100.64.0.0/10" port port="8418" protocol="tcp" accept'
+# No --listen: the default is port 8418 on the tailnet address only.
+ExecStart=/usr/local/bin/hansard serve --data-dir /var/mnt/storage/hansard --index /var/lib/hansard/archive.db
+Restart=always
+RestartSec=10
+# An index rebuild runs before it answers, but the unit counts as started.
+MemoryMax=2G
+
+# The devices that may connect, by tailnet address. Everything else is dropped,
+# this host's containers included, which firewalld would let in.
+IPAddressDeny=any
+# cube
+IPAddressAllow=100.66.132.14
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+# The whole disk, because the first ExecStartPre= runs under this too.
+ReadWritePaths=/var/mnt/storage
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+
+[Install]
+WantedBy=multi-user.target

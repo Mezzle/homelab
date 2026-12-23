@@ -35,6 +35,9 @@ version: "1.7.0"
 passwd:
   groups:
     - name: docker
+    - name: hansard
+      gid: 818
+      system: true
   users:
     - name: mez
       ssh_authorized_keys:
@@ -45,6 +48,14 @@ passwd:
       shell: /bin/bash
     - name: homelab-operator
       shell: /bin/bash
+    # Fixed IDs: the objects on the HDD outlive a reinstall.
+    - name: hansard
+      uid: 818
+      primary_group: hansard
+      system: true
+      no_create_home: true
+      home_dir: /
+      shell: /usr/sbin/nologin
 
 storage:
   directories:
@@ -263,21 +274,10 @@ systemd:
         [Install]
         WantedBy=local-fs.target
 
-    - name: var-mnt-storage-permissions.service
+    # Named as it is on the installed host, so that gitops-sync replaces that one.
+    - name: mnt-storage-permissions.service
       enabled: true
-      contents: |
-        [Unit]
-        Description=Set ownership on /var/mnt/storage after mount
-        After=var-mnt-storage.mount
-        Requires=var-mnt-storage.mount
-
-        [Service]
-        Type=oneshot
-        RemainAfterExit=yes
-        ExecStart=/usr/bin/chown -R mez:mez /var/mnt/storage
-
-        [Install]
-        WantedBy=local-fs.target
+      contents_local: os-configs/pancake/mnt-storage-permissions.service
 
     ##################################################################
     # NAS CIFS mounts — /var/mnt/nas/{media,backup,photos}
@@ -426,6 +426,13 @@ systemd:
     - name: speedtest-usb-routing.timer
       enabled: true
       contents_local: os-configs/pancake/speedtest-usb-routing.timer
+
+    ##################################################################
+    # hansard session archive — a host unit, not a compose stack
+    ##################################################################
+    - name: hansard.service
+      enabled: true
+      contents_local: os-configs/pancake/hansard.service
 
     ##################################################################
     # Shared units from coreos/os-configs/common/. gitops-sync keeps
