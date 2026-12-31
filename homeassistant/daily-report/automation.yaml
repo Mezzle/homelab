@@ -1,0 +1,131 @@
+# Emails a daily health report. See README.md in this directory.
+# Home Assistant doesn't pull this repo: deploy it with the command in the README.
+alias: Daily report email
+description: 09:00 battery, backup, unavailable-device and energy report. Source is homeassistant/daily-report in the homelab repo.
+mode: single
+triggers:
+  - trigger: time
+    at: "09:00:00"
+conditions: []
+actions:
+  - variables:
+      low_percent: 20
+      unavailable_hours: 6
+      energy:
+        sensor.glowstick_glowstick_electricity_total: Electricity (kWh)
+        sensor.byd_estimated_charging_energy: of which car charging, estimated (kWh)
+        sensor.home_gas: Gas (m³)
+      # By model ID, else model. Home Assistant doesn't know battery types; these
+      # are from the Battery Notes library. Anything missing shows as "?".
+      battery_types:
+        SNZB-02D: CR2450
+        SNZB-03: CR2450
+        Contact sensor (SNZB-04): CR2032
+        SNZB-04P: CR2477
+        WXKG11LM: CR2032
+        RTCGQ11LM: CR2450
+        SJCGQ11LM: CR2032
+        GZCGQ01LM: CR2450
+        "324131092621": CR2450
+        WoHand: CR2
+        WoIOSensorTH: 2x AAA
+        VA02: 2x AA
+        RU02: 3x AAA
+        Cat flap: 4x AA
+        Contact Sensor: 2x CR2032
+        Motion Sensor: 2x AA
+        Security Keypad: rechargeable
+        Stick Up Cam (3rd Gen): rechargeable
+  # A failure in either lookup must not stop the battery report.
+  - action: recorder.get_statistics
+    continue_on_error: true
+    data:
+      start_time: "{{ (today_at() - timedelta(days=1)).strftime('%Y-%m-%d 00:00:00') }}"
+      end_time: "{{ today_at().strftime('%Y-%m-%d 00:00:00') }}"
+      statistic_ids: "{{ energy.keys() | list }}"
+      period: day
+      types: [change]
+    response_variable: stats
+  - action: backup.list
+    continue_on_error: true
+    response_variable: backup_list
+  - variables:
+      message: |-
+        {%- set ns = namespace(low=[], ok=[], gone=[], devices={}) %}
+        {%- for s in states.sensor | list + states.binary_sensor | list
+            if s.attributes.device_class == 'battery' %}
+          {%- set flag = s.domain == 'binary_sensor' %}
+          {%- set model = device_attr(s.entity_id, 'model') %}
+          {%- set type = battery_types.get(device_attr(s.entity_id, 'model_id') | string)
+                or battery_types.get(model | string) or '?' %}
+          {%- set known = s.state in ['on', 'off'] if flag else is_number(s.state) %}
+          {%- set value = s.state if not known
+                else ('low' if s.state == 'on' else 'normal') if flag
+                else (s.state | float | round | int) ~ '%' %}
+          {%- set row = [value, device_name(s.entity_id) or s.name, area_name(s.entity_id) or 'no area',
+                s.entity_id, as_local(s.last_reported).strftime('%d %b %H:%M'), type] | join(' | ') %}
+          {%- set level = (s.state == 'off') | iif(101, 0) if flag else s.state | float(0) %}
+          {%- set item = {'level': level, 'row': row} %}
+          {%- if not known %}{% set ns.gone = ns.gone + [item] %}
+          {%- elif level <= low_percent %}{% set ns.low = ns.low + [item] %}
+          {%- else %}{% set ns.ok = ns.ok + [item] %}{% endif %}
+        {%- endfor -%}
+        BATTERIES: {{ ns.low | count }} low, {{ ns.ok | count }} ok, {{ ns.gone | count }} unavailable or unknown
+        value | device | area | entity | last report | battery type
+
+        LOW ({{ low_percent }}% or less, or low flag)
+        {{ ns.low | sort(attribute='level') | map(attribute='row') | join('\n') or 'none' }}
+
+        OK
+        {{ ns.ok | sort(attribute='level') | map(attribute='row') | join('\n') or 'none' }}
+
+        UNAVAILABLE OR UNKNOWN
+        {{ ns.gone | map(attribute='row') | sort | join('\n') or 'none' }}
+
+        BACKUPS
+        {%- set auto = ((backup_list | default({}, true)).get('backups', []))
+              | selectattr('automatic') | sort(attribute='date', reverse=true) | list %}
+        {%- if auto %}
+        {%- set b = auto[0] %}
+        Latest automatic: {{ as_local(as_datetime(b.date)).strftime('%d %b %Y %H:%M') }}, {{ b.size_mb }} MB
+        Stored in: {{ b.locations | map(attribute='name') | join(', ') or 'nowhere' }}
+        Failed to reach: {{ b.failed_locations | join(', ') or 'none' }}
+        {%- else %}
+        No automatic backup found, or the backup list could not be read
+        {%- endif %}
+        {%- set full = states('sensor.backup_last_successful_automatic_backup') | as_datetime(none) %}
+        Last with no failures: {{ as_local(full).strftime('%d %b %Y %H:%M') if full else 'unknown' }}
+
+        {#- Only devices in an area: the rest are mostly passing Bluetooth devices. #}
+        {%- for s in states %}
+          {%- set d = device_id(s.entity_id) %}
+          {%- if d and area_id(d) %}
+            {%- set since = s.last_changed if s.state == 'unavailable' else now() %}
+            {%- set seen = ns.devices.get(d) %}
+            {%- set ns.devices = dict(ns.devices, **{d: [seen, since] | max if seen else since}) %}
+          {%- endif %}
+        {%- endfor %}
+        {%- set cutoff = now() - timedelta(hours=unavailable_hours) %}
+        {%- set ns.gone = [] %}
+        {%- for d, since in ns.devices.items() if since < cutoff %}
+          {%- set ns.gone = ns.gone + [(device_name(d) | trim) ~ ' | ' ~ area_name(d) ~ ' | since ' ~ as_local(since).strftime('%d %b %H:%M')] %}
+        {%- endfor %}
+
+        DEVICES UNAVAILABLE FOR {{ unavailable_hours }}+ HOURS (counted from the last Home Assistant restart)
+        {{ ns.gone | sort | join('\n') or 'none' }}
+
+        {%- set yesterday = (today_at() - timedelta(days=1)).date() %}
+
+        ENERGY, {{ yesterday.strftime('%d %b %Y') }}
+        {%- for id, label in energy.items() %}
+        {%- set v = namespace(x='no data') %}
+        {%- for r in (stats | default({}, true)).get('statistics', {}).get(id, [])
+            if as_local(as_datetime(r.start)).date() == yesterday %}{% set v.x = r.change | round(1) %}{% endfor %}
+        {{ label }}: {{ v.x }}
+        {%- endfor %}
+  - action: notify.send_message
+    target:
+      entity_id: notify.home_assistant_scout
+    data:
+      title: "[HA daily] Report {{ now().strftime('%d %b %Y') }}"
+      message: "{{ message }}"

@@ -63,6 +63,7 @@ Infrastructure-as-code for a multi-machine homelab using uCore at home and Ubunt
 │   ├── 1password-setup.md      # every 1Password item and field
 │   ├── oracle-reprovision.md   # Oracle Cloud rebuild walkthrough
 │   └── legacy/                 # retired Powder CoreOS docs
+├── homeassistant/              # Home Assistant automations, deployed by hand (not by gitops-sync)
 ├── policy.hujson               # Tailscale policy file, applied by GitHub Actions on merge
 └── AGENTS.md                   # gotchas for anyone (human or agent) editing this repo
 ```
@@ -136,6 +137,8 @@ Full item list and verification snippet: `docs/1password-setup.md`.
 | Stale PIA endpoints | `gluetun-repair.timer` on pancake | refreshes dead cached endpoints, verifies the proxy, then restarts Prowlarr |
 | Image updates | Diun | new tags, daily |
 | Sync failures | `gitops-sync.sh` EXIT trap → Discord | pull can't fast-forward, fetch failing, failed stack, secret sync, OS file or reload |
+
+Home Assistant also emails a daily battery, backup and energy report, independent of every host here: `homeassistant/daily-report/README.md`.
 
 ## Tailscale services
 
