@@ -9,7 +9,7 @@ This repo is public. Keep the recipient address, account IDs and the token out o
 - **Cloudflare, free plan:** `notify.mrdth.net` is onboarded for Email Sending in the personal account. On the free plan it can only send to verified destination addresses, so the recipient must confirm Cloudflare's email first.
 - **DNS:** Cloudflare manages MX and SPF on `cf-bounce.notify`, DKIM on `cf-bounce._domainkey.notify`, and `_dmarc.notify` (`p=reject`). The records on the parent domain and `a.mrdth.net` belong to other mail services. Leave them alone.
 - **Token:** an account API token limited to the personal account, with only Email Sending: Edit. It is in the 1Password `Agents` vault as `Home Assistant SMTP (Cloudflare Email Sending)`. It can send as any domain onboarded in that account, so think before adding another.
-- **Home Assistant SMTP integration:** set up in the UI, which is the only way to configure it. Home Assistant stores the token in its own config and backups.
+- **Home Assistant SMTP integration:** set up in the UI. Home Assistant stores the token in its own config and backups.
 
   | Setting | Value |
   |---|---|
@@ -20,6 +20,7 @@ This repo is public. Keep the recipient address, account IDs and the token out o
   | Sender | `ha@notify.mrdth.net` |
   | Recipient | one, as `notify.home_assistant_scout` |
 
+- **Recorder:** enabled, as it is by default. Energy totals need it, and the report fails without it.
 - **Time zone:** the trigger uses Home Assistant's own, which is set to Europe/London.
 
 ## Deploy

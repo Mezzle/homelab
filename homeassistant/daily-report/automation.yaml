@@ -36,7 +36,7 @@ actions:
         Motion Sensor: 2x AA
         Security Keypad: rechargeable
         Stick Up Cam (3rd Gen): rechargeable
-  # A failed lookup must not stop the battery report.
+  # Failed energy lookups must not stop the battery report.
   - action: recorder.get_statistics
     continue_on_error: true
     data:
@@ -56,7 +56,7 @@ actions:
             each, no email or IP addresses, and only the end of a hardware address. #}
         {%- macro clean(text) -%}
           {{ text | string | regex_replace('\\s+', ' ')
-                | regex_replace('([0-9a-fA-F]{2}[:_-]?){4,6}(?=[0-9a-fA-F]{2}[:_-]?[0-9a-fA-F]{2}(?![0-9a-zA-Z]))', '..')
+                | regex_replace('0x[0-9a-fA-F]{12}(?=[0-9a-fA-F]{4})|([0-9a-fA-F]{2}[.:_-]?){4,6}(?=[0-9a-fA-F]{2}[.:_-]?[0-9a-fA-F]{2}(?![0-9a-zA-Z]))', '..')
                 | regex_replace('\\S+@\\S+|(?<!\\d)\\d{1,3}([._]\\d{1,3}){3}(?!\\d)|[0-9a-fA-F]{0,4}(:[0-9a-fA-F]{0,4}){2,}', '(address)')
                 | truncate(60, true, '...', 0) }}
         {%- endmacro %}
@@ -67,12 +67,12 @@ actions:
           {%- set type = battery_types.get(device_attr(s.entity_id, 'model_id') | string)
                 or battery_types.get(model | string) or '?' %}
           {%- set known = s.state in ['on', 'off'] if flag else is_number(s.state) %}
+          {%- set level = (s.state == 'off') | iif(101, 0) if flag else s.state | float(0) | round %}
           {%- set value = ('unavailable' if s.state == 'unavailable' else 'unknown') if not known
                 else ('low' if s.state == 'on' else 'normal') if flag
-                else (s.state | float | round | int) ~ '%' %}
-          {%- set row = [value, clean(device_name(s.entity_id) or s.name), clean(area_name(s.entity_id) or 'no area'),
+                else (level | int) ~ '%' %}
+          {%- set row = [value, clean(device_name(s.entity_id) or s.attributes.friendly_name or s.object_id), clean(area_name(s.entity_id) or 'no area'),
                 clean(s.entity_id), as_local(s.last_reported).strftime('%d %b %H:%M'), type] | join(' | ') %}
-          {%- set level = (s.state == 'off') | iif(101, 0) if flag else s.state | float(0) | round %}
           {%- set item = {'level': level, 'row': row} %}
           {%- if not known %}{% set ns.gone = ns.gone + [item] %}
           {%- elif level <= low_percent %}{% set ns.low = ns.low + [item] %}
@@ -111,7 +111,7 @@ actions:
         {%- set cutoff = now() - timedelta(hours=unavailable_hours) %}
         {%- set ns.gone = [] %}
         {%- for d, since in ns.devices.items() if since <= cutoff %}
-          {%- set ns.gone = ns.gone + [clean(device_name(d)) ~ ' | ' ~ clean(area_name(d)) ~ ' | since ' ~ as_local(since).strftime('%d %b %H:%M')] %}
+          {%- set ns.gone = ns.gone + [clean(device_name(d) or device_entities(d) | first) ~ ' | ' ~ clean(area_name(d)) ~ ' | since ' ~ as_local(since).strftime('%d %b %H:%M')] %}
         {%- endfor %}
 
         DEVICES UNAVAILABLE FOR {{ unavailable_hours }}+ HOURS (counted from the last Home Assistant restart)
