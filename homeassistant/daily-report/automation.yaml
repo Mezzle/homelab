@@ -50,9 +50,9 @@ actions:
       message: |-
         {%- set ns = namespace(low=[], ok=[], gone=[], devices={}) %}
         {#- Devices choose their own names and an agent reads this: one short line
-            each, and only the last four digits of a Zigbee hardware address. #}
+            each, and only the last few digits of a hardware address. #}
         {%- macro clean(text) -%}
-          {{ text | string | regex_replace('\\s+', ' ') | regex_replace('0x[0-9a-fA-F]{12}', '0x..') | truncate(60, true) }}
+          {{ text | string | regex_replace('\\s+', ' ') | regex_replace('0x[0-9a-fA-F]{12}|([0-9a-fA-F]{2}[:_-]){4,6}', '..') | truncate(60, true) }}
         {%- endmacro %}
         {%- for s in states.sensor | list + states.binary_sensor | list
             if s.attributes.device_class == 'battery' %}
@@ -64,7 +64,7 @@ actions:
           {%- set value = ('unavailable' if s.state == 'unavailable' else 'unknown') if not known
                 else ('low' if s.state == 'on' else 'normal') if flag
                 else (s.state | float | round | int) ~ '%' %}
-          {%- set row = [value, clean(device_name(s.entity_id) or s.name), area_name(s.entity_id) or 'no area',
+          {%- set row = [value, clean(device_name(s.entity_id) or s.name), clean(area_name(s.entity_id) or 'no area'),
                 clean(s.entity_id), as_local(s.last_reported).strftime('%d %b %H:%M'), type] | join(' | ') %}
           {%- set level = (s.state == 'off') | iif(101, 0) if flag else s.state | float(0) %}
           {%- set item = {'level': level, 'row': row} %}
@@ -106,7 +106,7 @@ actions:
         {%- set cutoff = now() - timedelta(hours=unavailable_hours) %}
         {%- set ns.gone = [] %}
         {%- for d, since in ns.devices.items() if since < cutoff %}
-          {%- set ns.gone = ns.gone + [clean(device_name(d)) ~ ' | ' ~ area_name(d) ~ ' | since ' ~ as_local(since).strftime('%d %b %H:%M')] %}
+          {%- set ns.gone = ns.gone + [clean(device_name(d)) ~ ' | ' ~ clean(area_name(d)) ~ ' | since ' ~ as_local(since).strftime('%d %b %H:%M')] %}
         {%- endfor %}
 
         DEVICES UNAVAILABLE FOR {{ unavailable_hours }}+ HOURS (counted from the last Home Assistant restart)

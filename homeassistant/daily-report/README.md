@@ -54,7 +54,7 @@ If no report has arrived by 09:15, check the automation's trace first, then Clou
 - **Unavailable devices** only includes devices with an area. Most of the others are passing Bluetooth devices.
 - **Backups:** `failed (upload_failed)` means at least one location didn't get its copy. Others may have. Check Settings → System → Backups.
 - **Battery type** comes from a table in `automation.yaml`, copied from the [Battery Notes library](https://github.com/andrew-codechimp/HA-Battery-Notes). `?` means that library has no match.
-- **Hardware addresses** in Zigbee names and entity IDs are cut to `0x..` and their last four digits. Names and IDs are cut at 60 characters.
+- **Hardware addresses** in names and entity IDs are cut to `..` and their last few digits. Names and IDs are cut at 60 characters.
 
 ## Proof of the path
 
