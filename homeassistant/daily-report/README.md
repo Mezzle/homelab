@@ -54,7 +54,7 @@ If no report has arrived by 09:15, check the automation's trace first, then Clou
 - **Last report** and **unavailable since** restart when Home Assistant does. After a restart, a device needs six hours to count as persistently unavailable.
 - **Unavailable devices** only includes devices with an area. Most of the others are passing Bluetooth devices.
 - **Backups:** an open problem can mean only one location missed its copy. Check Settings → System → Backups.
-- **Battery type** comes from a table in `automation.yaml`, copied from the [Battery Notes library](https://github.com/andrew-codechimp/HA-Battery-Notes). `?` means that library has no match.
+- **Battery type** comes from a table in `automation.yaml`, copied from the [Battery Notes library](https://github.com/andrew-codechimp/HA-Battery-Notes). `?` means the model isn't in that table.
 - **Addresses** in names and entity IDs are masked. Hardware addresses keep their last few digits. An IPv6 address can't be recognised once Home Assistant has turned it into an entity ID, so don't name a device after one. Names and IDs are cut at 60 characters.
 
 ## Proof of the path
