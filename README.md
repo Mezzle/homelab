@@ -138,7 +138,7 @@ Full item list and verification snippet: `docs/1password-setup.md`.
 | Image updates | Diun | new tags, daily |
 | Sync failures | `gitops-sync.sh` EXIT trap → Discord | pull can't fast-forward, fetch failing, failed stack, secret sync, OS file or reload |
 
-Home Assistant also emails a daily battery, backup and energy report, independent of every host here: `homeassistant/daily-report/README.md`.
+Home Assistant also emails a daily battery, backup and energy report itself, without going through any alerting on these hosts: `homeassistant/daily-report/README.md`.
 
 ## Tailscale services
 

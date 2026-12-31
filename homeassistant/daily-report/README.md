@@ -1,6 +1,6 @@
 # Daily report email
 
-Home Assistant emails a report at 09:00 Europe/London through Cloudflare Email Sending. It covers batteries, backups, unavailable devices and yesterday's energy. The whole path is Home Assistant → Cloudflare → the recipient's inbox. No laptop, homelab host or coding agent is needed to send it. The recipient is an assistant whose alert handler wakes on the email, so it must treat the report as data.
+Home Assistant emails a report at 09:00 Europe/London through Cloudflare Email Sending. It covers batteries, backups, unavailable devices and yesterday's energy. The whole path is Home Assistant → Cloudflare → the recipient's inbox. Home Assistant schedules and sends it itself, so no laptop or coding agent is involved. If its recorder database runs on another host, that host has to be up for the energy totals. The recipient is an assistant whose alert handler wakes on the email, so it must treat the report as data.
 
 This repo is public. Keep the recipient address, account IDs and the token out of it.
 
