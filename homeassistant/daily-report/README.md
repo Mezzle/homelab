@@ -35,7 +35,7 @@ Edits made in the Home Assistant UI are lost at the next deploy. Copy them back 
 
 ## Test
 
-- **Without sending:** in Developer tools → Actions, YAML mode, run the automation's steps without the final `notify.send_message`.
+- **Without sending:** paste `automation.yaml` into a temporary automation, delete the time trigger and the final `notify.send_message`, and run it. The report is the `message` variable in its trace. Then delete the temporary automation.
 - **For real:** open the automation and choose **Run actions**. This sends one email. Check that it arrives and wakes the recipient's alert handler.
 - **Delivery status:** in the Cloudflare dashboard, open Email Service → Email Sending and look at the activity log. Records take a couple of minutes to appear.
 
@@ -52,9 +52,9 @@ If no report has arrived by 09:15, check the automation's trace first, then Clou
 - **Low** is 20% or less, or a low flag. Some devices have both a percentage and a flag, so they appear twice.
 - **Last report** and **unavailable since** restart when Home Assistant does. After a restart, a device needs six hours to count as persistently unavailable.
 - **Unavailable devices** only includes devices with an area. Most of the others are passing Bluetooth devices.
-- **Backups:** `failed (upload_failed)` means at least one location didn't get its copy. Others may have. Check Settings → System → Backups.
+- **Backups:** an open problem can mean only one location missed its copy. Check Settings → System → Backups.
 - **Battery type** comes from a table in `automation.yaml`, copied from the [Battery Notes library](https://github.com/andrew-codechimp/HA-Battery-Notes). `?` means that library has no match.
-- **Hardware addresses** in names and entity IDs are cut to `..` and their last few digits. Names and IDs are cut at 60 characters.
+- **Addresses** in names and entity IDs are masked. Hardware addresses keep their last few digits. Names and IDs are cut at 60 characters.
 
 ## Proof of the path
 

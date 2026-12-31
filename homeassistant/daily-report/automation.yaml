@@ -45,14 +45,20 @@ actions:
       statistic_ids: "{{ energy.keys() | list }}"
       period: day
       types: [change]
+      units:
+        energy: kWh
+        volume: m³
     response_variable: stats
   - variables:
       message: |-
         {%- set ns = namespace(low=[], ok=[], gone=[], devices={}) %}
         {#- Devices choose their own names and an agent reads this: one short line
-            each, and only the last few digits of a hardware address. #}
+            each, no email or IP addresses, and only the end of a hardware address. #}
         {%- macro clean(text) -%}
-          {{ text | string | regex_replace('\\s+', ' ') | regex_replace('0x[0-9a-fA-F]{12}|([0-9a-fA-F]{2}[:_-]){4,6}', '..') | truncate(60, true) }}
+          {{ text | string | regex_replace('\\s+', ' ')
+                | regex_replace('\\S+@\\S+|\\d+(\\.\\d+){3}', '(address)')
+                | regex_replace('0x[0-9a-fA-F]{12}|(?<![0-9a-fA-F])([0-9a-fA-F]{2}[:_-]?){4,6}(?=[0-9a-fA-F]{2}[:_-]?[0-9a-fA-F]{2}(?![0-9a-zA-Z]))', '..')
+                | truncate(60, true) }}
         {%- endmacro %}
         {%- for s in states.sensor | list + states.binary_sensor | list
             if s.attributes.device_class == 'battery' %}
@@ -66,7 +72,7 @@ actions:
                 else (s.state | float | round | int) ~ '%' %}
           {%- set row = [value, clean(device_name(s.entity_id) or s.name), clean(area_name(s.entity_id) or 'no area'),
                 clean(s.entity_id), as_local(s.last_reported).strftime('%d %b %H:%M'), type] | join(' | ') %}
-          {%- set level = (s.state == 'off') | iif(101, 0) if flag else s.state | float(0) %}
+          {%- set level = (s.state == 'off') | iif(101, 0) if flag else s.state | float(0) | round %}
           {%- set item = {'level': level, 'row': row} %}
           {%- if not known %}{% set ns.gone = ns.gone + [item] %}
           {%- elif level <= low_percent %}{% set ns.low = ns.low + [item] %}
@@ -87,12 +93,11 @@ actions:
         {{ ns.gone | map(attribute='row') | sort | join('\n') or 'none' }}
 
         BACKUPS
-        {%- set event = 'event.backup_automatic_backup' %}
-        {%- set tried = states('sensor.backup_last_attempted_automatic_backup') | as_datetime(none) %}
-        {%- set full = states('sensor.backup_last_successful_automatic_backup') | as_datetime(none) %}
-        Last automatic: {{ as_local(tried).strftime('%d %b %Y %H:%M') if tried else 'unknown' }}, {{ state_attr(event, 'event_type') or 'result unknown' }}
-        {%- if state_attr(event, 'failed_reason') %} ({{ state_attr(event, 'failed_reason') }}){% endif %}
-        Last with no failures: {{ as_local(full).strftime('%d %b %Y %H:%M') if full else 'unknown' }}
+        {%- for label, id in [('Last automatic attempt', 'attempted'), ('Last successful automatic', 'successful')] %}
+        {%- set at = states('sensor.backup_last_' ~ id ~ '_automatic_backup') | as_datetime(none) %}
+        {{ label }}: {{ as_local(at).strftime('%d %b %Y %H:%M') if at else 'unknown' }}
+        {%- endfor %}
+        Open problem: {{ 'yes, see Settings > System > Repairs' if ('backup', 'automatic_backup_failed') in issues() else 'none reported' }}
 
         {#- Only devices in an area: the rest are mostly passing Bluetooth devices. #}
         {%- for s in states %}
@@ -116,10 +121,11 @@ actions:
 
         ENERGY, {{ yesterday.strftime('%d %b %Y') }}
         {%- for id, label in energy.items() %}
-        {%- set v = namespace(x='no data') %}
+        {%- set result = namespace(change='no data') %}
         {%- for r in (stats | default({}, true)).get('statistics', {}).get(id, [])
-            if as_local(as_datetime(r.start)).date() == yesterday %}{% set v.x = r.change | round(1) %}{% endfor %}
-        {{ label }}: {{ v.x }}
+            if as_local(as_datetime(r.start)).date() == yesterday and is_number(r.get('change')) %}
+          {%- set result.change = r.change | round(1) %}{% endfor %}
+        {{ label }}: {{ result.change }}
         {%- endfor %}
   - action: notify.send_message
     target:
