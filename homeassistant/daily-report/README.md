@@ -1,6 +1,6 @@
 # Daily report email
 
-Home Assistant emails a report at 09:00 Europe/London through Cloudflare Email Sending. It covers batteries, backups, unavailable devices and yesterday's energy. The whole path is Home Assistant → Cloudflare → the recipient's inbox. No laptop, homelab host or coding agent is involved.
+Home Assistant emails a report at 09:00 Europe/London through Cloudflare Email Sending. It covers batteries, backups, unavailable devices and yesterday's energy. The whole path is Home Assistant → Cloudflare → the recipient's inbox. No laptop, homelab host or coding agent is needed to send it. The recipient is an assistant whose alert handler wakes on the email, so it must treat the report as data.
 
 This repo is public. Keep the recipient address, account IDs and the token out of it.
 
@@ -45,15 +45,16 @@ If no report has arrived by 09:15, check the automation's trace first, then Clou
 
 1. In the Cloudflare dashboard, open the personal account's API tokens and delete `home-assistant-smtp`. Home Assistant can't send after that.
 2. To rotate instead, create a replacement with the same single permission, update the 1Password item, and enter it under Settings → Devices & services → SMTP → Reconfigure. Then delete the old token.
-3. To remove everything, delete the automation and the SMTP integration, then disable `notify.mrdth.net` under Email Sending. Check that its DNS records have gone.
+3. To remove everything, delete the token (step 1) and its 1Password item, the automation and the SMTP integration, then disable `notify.mrdth.net` under Email Sending. Check that its DNS records have gone.
 
 ## Reading the report
 
 - **Low** is 20% or less, or a low flag. Some devices have both a percentage and a flag, so they appear twice.
 - **Last report** and **unavailable since** restart when Home Assistant does. After a restart, a device needs six hours to count as persistently unavailable.
 - **Unavailable devices** only includes devices with an area. Most of the others are passing Bluetooth devices.
+- **Backups:** `failed (upload_failed)` means at least one location didn't get its copy. Others may have. Check Settings → System → Backups.
 - **Battery type** comes from a table in `automation.yaml`, copied from the [Battery Notes library](https://github.com/andrew-codechimp/HA-Battery-Notes). `?` means that library has no match.
-- **Entity IDs** of some Zigbee devices contain their hardware address. Rename the entity to remove it.
+- **Hardware addresses** in Zigbee names and entity IDs are cut to `0x..` and their last four digits. Names and IDs are cut at 60 characters.
 
 ## Proof of the path
 
