@@ -97,7 +97,7 @@ services:
   # Manual run: ./stack.sh backup
   ##########################################################################
   backup:
-    image: alpine:3.21
+    image: alpine:3.25
     container_name: mealie-backup
     restart: unless-stopped
     <<: *security-opts
